@@ -10,7 +10,7 @@ KEY=os.environ['RUNNER_KEY']
 if len(KEY)<32 or not os.environ['DEMO_PASSWORD']: raise RuntimeError('Check environment')
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 lock=threading.Lock()
-root=Path('/evidence')
+root=Path('/tmp/evidence')
 class Job(BaseModel):
     model_config=ConfigDict(extra='forbid')
     suite: Literal['smoke','full','check']
@@ -55,7 +55,7 @@ def start(job:Job,x_runner_key:str=Header(default='')):
     try:
         t=time.monotonic()
         folder=root/uuid.uuid4().hex
-        folder.mkdir()
+        folder.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as pw:
             browser=pw.chromium.launch()
             data=execute(browser,job.suite,folder)
