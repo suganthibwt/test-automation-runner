@@ -1,0 +1,43 @@
+{
+  "run_id": "5d551e000c9b46048c8692d4811734c1",
+  "suite": "check",
+  "ok": false,
+  "counts": {
+    "PASS": 0,
+    "FAIL": 1,
+    "FLAKY": 0,
+    "ERROR": 0
+  },
+  "results": [
+    {
+      "id": "CHECK",
+      "expected": "Synthetic demo only. Expect an intentionally incorrect page title",
+      "status": "FAIL",
+      "attempts": [
+        {
+          "attempt": 1,
+          "steps": [
+            "Open demo login",
+            "Enter standard_user",
+            "Click login-button"
+          ],
+          "screenshot": "CHECK-1.png",
+          "status": "FAIL",
+          "actual": "AssertionError Locator expected to have text 'INTENTIONAL FAILURE'\nActual value: Products \nCall log:\n  - Expect \"to_have_text\" with timeout 700ms\n  - waiting for locator(\"[data-test=\\\"title\\\"]\")\n    8 \u00d7 locator resolved to <span class=\"title\" data-test=\"title\">Products</span>\n      - unexpected value \"Products\"\n\nAria snapshot:\n- text: Products"
+        },
+        {
+          "attempt": 2,
+          "steps": [
+            "Open demo login",
+            "Enter standard_user",
+            "Click login-button"
+          ],
+          "screenshot": "CHECK-2.png",
+          "status": "FAIL",
+          "actual": "AssertionError Locator expected to have text 'INTENTIONAL FAILURE'\nActual value: Products \nCall log:\n  - Expect \"to_have_text\" with timeout 700ms\n  - waiting for locator(\"[data-test=\\\"title\\\"]\")\n    8 \u00d7 locator resolved to <span class=\"title\" data-test=\"title\">Products</span>\n      - unexpected value \"Products\"\n\nAria snapshot:\n- text: Products"
+        }
+      ]
+    }
+  ],
+  "seconds": 9.72
+}
