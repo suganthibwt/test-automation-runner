@@ -1,0 +1,22 @@
+services:
+  runner:
+    build: .
+    init: true
+    shm_size: 1gb
+    volumes:
+      - evidence:/evidence
+    networks: [qa]
+    environment:
+      RUNNER_KEY: ${RUNNER_KEY:?Run setup first}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run setup first}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:3000/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+networks:
+  qa:
+    external: true
+    name: blackwins-qa
+volumes:
+  evidence:

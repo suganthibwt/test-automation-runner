@@ -1,0 +1,80 @@
+{
+  "name": "Blackwins QA - Manual SauceDemo",
+  "active": false,
+  "nodes": [
+    {
+      "name": "Manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {},
+      "id": "bw-0"
+    },
+    {
+      "name": "Runner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://runner:3000/run",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"suite\":\"smoke\"}",
+        "options": {
+          "timeout": 900000
+        }
+      },
+      "id": "bw-240"
+    },
+    {
+      "name": "Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nif (!d.run_id || !Array.isArray(d.results)) throw Error('Missing runner response');\nconst title = d.suite === 'check' ? 'SYNTHETIC CHECK' : (d.ok ? 'PASS' : 'REVIEW');\nconst lines = [title+' | '+d.suite+' | '+d.run_id, JSON.stringify(d.counts)+' | '+d.seconds+' s'];\nfor (const r of d.results) {\n  lines.push(r.id+' '+r.status+' | '+r.expected);\n  for (const a of r.attempts) if (a.status !== 'PASS') {\n    lines.push('Attempt '+a.attempt+' '+a.status+' | '+a.actual+' | '+(a.screenshot || 'No screenshot'));\n  }\n}\nreturn [{json:{...d,report:lines.join('\\n')}}];\n"
+      },
+      "id": "bw-480"
+    }
+  ],
+  "connections": {
+    "Manual": {
+      "main": [
+        [
+          {
+            "node": "Runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Runner": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
