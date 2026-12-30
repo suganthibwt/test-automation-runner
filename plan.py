@@ -1,5 +1,5 @@
 """Generic explorer + plan runner. No site-specific code lives here."""
-import ipaddress, os, socket
+import ipaddress, os, re, socket
 from urllib.parse import urlparse, urljoin, urldefrag
 
 ALLOWED_ACTIONS = {'goto', 'click', 'fill', 'expect_text', 'expect_url',
@@ -28,6 +28,30 @@ def check_public_url(url):
 def same_origin(a, b):
     pa, pb = urlparse(a), urlparse(b)
     return (pa.scheme, pa.netloc) == (pb.scheme, pb.netloc)
+
+
+def _norm(t):
+    """Lowercase, unify quotes/dashes, remove ALL whitespace (line breaks too)."""
+    t = str(t).lower()
+    t = t.replace('\u2019', "'").replace('\u2018', "'").replace('\u201c', '"').replace('\u201d', '"')
+    t = t.replace('\u2013', '-').replace('\u2014', '-')
+    return re.sub(r'\s+', '', t)
+
+
+def _scroll_all(page):
+    """Scroll the whole page so lazy sections load and counters finish animating."""
+    try:
+        y = 0
+        h = page.evaluate('document.body.scrollHeight')
+        while y < h and y < 40000:
+            page.evaluate(f'window.scrollTo(0,{y})')
+            page.wait_for_timeout(250)
+            y += 600
+            h = page.evaluate('document.body.scrollHeight')
+        page.wait_for_timeout(2500)
+        page.evaluate('window.scrollTo(0,0)')
+    except Exception:
+        pass
 
 
 EXPLORE_JS = r"""
@@ -73,6 +97,7 @@ EXPLORE_JS = r"""
 
 
 def load(page, url):
+    page._scrolled = False
     page.goto(url, wait_until='domcontentloaded', timeout=30000)
     try:
         page.wait_for_load_state('networkidle', timeout=10000)
@@ -130,6 +155,7 @@ def run_steps(page, base_url, steps, log, allow_submit=False):
                 raise PlanError('Blocked: clicking a form submit button (allow_submit is off)')
             before = page.url
             loc.click()
+            page._scrolled = False
             try:
                 page.wait_for_load_state('domcontentloaded', timeout=4000)
             except Exception:
@@ -146,8 +172,11 @@ def run_steps(page, base_url, steps, log, allow_submit=False):
             if s.get('selector'):
                 got = _loc(page, s['selector'], log).inner_text()
             else:
+                if not getattr(page, '_scrolled', False):
+                    _scroll_all(page)
+                    page._scrolled = True
                 got = page.locator('body').inner_text()
-            assert want.lower() in got.lower(), f'Expected text "{want}" not found'
+            assert _norm(want) in _norm(got), f'Expected text "{want}" not found'
         elif act == 'expect_url':
             page.wait_for_timeout(300)
             assert s['contains'] in page.url, f'Expected URL containing "{s["contains"]}" but was {page.url}'
